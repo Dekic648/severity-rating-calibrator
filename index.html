@@ -384,6 +384,9 @@
   .agree { background: var(--low-bg); color: var(--low); border: 1px solid var(--low-border); }
   .disagree { background: var(--serious-bg); color: var(--serious); border: 1px solid var(--serious-border); }
   .pending-badge { background: var(--paper3); color: var(--ink3); border: 1px solid var(--rule2); }
+  .groundedly-badge { text-align: center; padding: 1.5rem 1rem 0.5rem; font-size: 11px; color: var(--ink3); }
+  .groundedly-badge a { color: var(--ink2); text-decoration: none; font-weight: 500; }
+  .groundedly-badge a:hover { text-decoration: underline; color: var(--ink); }
 </style>
 </head>
 <body>
@@ -546,6 +549,7 @@
   </div>
 
 </div>
+<div class="groundedly-badge">Grounded in <a href="https://groundedly.vercel.app" target="_blank" rel="noopener">Groundedly</a></div>
 
 <script>
 const state = { q1: null, q2: null, q3: null };
