@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Severity Rating Calibrator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0f0e0c;
+    --ink2: #4a4843;
+    --ink3: #8a8880;
+    --paper: #faf9f6;
+    --paper2: #f0ede6;
+    --paper3: #e5e1d8;
+    --rule: rgba(15,14,12,0.1);
+    --rule2: rgba(15,14,12,0.2);
+
+    --critical: #c0392b;
+    --critical-bg: #fdf2f0;
+    --critical-border: #e8b4af;
+    --serious: #d97706;
+    --serious-bg: #fffbf0;
+    --serious-border: #f0d490;
+    --medium: #0070c9;
+    --medium-bg: #f0f7ff;
+    --medium-border: #a8d4f5;
+    --low: #2e7d32;
+    --low-bg: #f3fbf3;
+    --low-border: #a8d8aa;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 3rem 1.5rem;
+    line-height: 1.6;
+  }
+
+  .masthead {
+    max-width: 860px;
+    margin: 0 auto 3rem;
+    border-bottom: 1px solid var(--rule2);
+    padding-bottom: 1.5rem;
+  }
+
+  .masthead-top {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .tool-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  .tool-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink3);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border: 1px solid var(--rule2);
+    border-radius: 3px;
+  }
+
+  .masthead-sub {
+    font-size: 13px;
+    color: var(--ink2);
+    max-width: 560px;
+  }
+
+  .page { max-width: 860px; margin: 0 auto; }
+
+  .finding-input {
+    margin-bottom: 2.5rem;
+  }
+
+  label.field-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--ink3);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  textarea {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--rule2);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.6;
+    transition: border-color .15s;
+  }
+  textarea:focus { outline: none; border-color: var(--ink); }
+
+  .frameworks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  @media (max-width: 640px) { .frameworks { grid-template-columns: 1fr; } }
+
+  .framework-card {
+    border: 1px solid var(--rule2);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .fw-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper2);
+  }
+
+  .fw-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 15px;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+
+  .fw-desc {
+    font-size: 11px;
+    color: var(--ink3);
+    line-height: 1.5;
+  }
+
+  .fw-body { padding: 16px 18px; }
+
+  /* UserFocus 3-question flow */
+  .question-block {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .question-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+  .q-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .q-hint {
+    font-size: 11px;
+    color: var(--ink3);
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+
+  .toggle-pair {
+    display: flex;
+    gap: 6px;
+  }
+
+  .tog {
+    flex: 1;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--rule2);
+    border-radius: 5px;
+    background: var(--paper2);
+    color: var(--ink2);
+    cursor: pointer;
+    transition: all .15s;
+    text-align: center;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tog:hover { border-color: var(--ink); color: var(--ink); background: var(--paper3); }
+  .tog.selected-yes { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tog.selected-no { background: var(--paper3); border-color: var(--ink2); color: var(--ink); }
+
+  .dimmed { opacity: 0.35; pointer-events: none; }
+
+  /* Nielsen sliders */
+  .nielsen-block { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+  .nielsen-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+  .n-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .n-name { font-size: 13px; font-weight: 500; }
+  .n-val { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; color: var(--ink); }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--paper3);
+    outline: none;
+    margin-bottom: 4px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--ink);
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+
+  .n-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink3); }
+
+  /* Results area */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 640px) { .results-grid { grid-template-columns: 1fr; } }
+
+  .result-card {
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid transparent;
+    transition: all .3s;
+  }
+
+  .result-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .result-level {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+
+  .result-action {
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.85;
+  }
+
+  .level-critical .result-card { background: var(--critical-bg); border-color: var(--critical-border); }
+  .level-critical .result-label { color: var(--critical); }
+  .level-critical .result-level { color: var(--critical); }
+  .level-critical .result-action { color: var(--critical); }
+
+  .level-serious .result-card { background: var(--serious-bg); border-color: var(--serious-border); }
+  .level-serious .result-label { color: var(--serious); }
+  .level-serious .result-level { color: var(--serious); }
+  .level-serious .result-action { color: var(--serious); }
+
+  .level-medium .result-card { background: var(--medium-bg); border-color: var(--medium-border); }
+  .level-medium .result-label { color: var(--medium); }
+  .level-medium .result-level { color: var(--medium); }
+  .level-medium .result-action { color: var(--medium); }
+
+  .level-low .result-card { background: var(--low-bg); border-color: var(--low-border); }
+  .level-low .result-label { color: var(--low); }
+  .level-low .result-level { color: var(--low); }
+  .level-low .result-action { color: var(--low); }
+
+  .level-pending .result-card { background: var(--paper2); border-color: var(--rule); }
+  .level-pending .result-label { color: var(--ink3); }
+  .level-pending .result-level { color: var(--ink3); font-style: italic; font-size: 18px; }
+  .level-pending .result-action { color: var(--ink3); }
+
+  .reconcile {
+    border: 1px solid var(--rule2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 1.5rem;
+    background: var(--paper2);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink2);
+  }
+  .reconcile strong { color: var(--ink); font-weight: 500; }
+
+  .report-box {
+    border: 1px solid var(--rule2);
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .report-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .report-header-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink3);
+  }
+
+  .copy-btn {
+    font-size: 11px;
+    padding: 4px 10px;
+    border: 1px solid var(--rule2);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink2);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    transition: all .15s;
+  }
+  .copy-btn:hover { background: var(--paper3); color: var(--ink); }
+
+  .report-body {
+    padding: 16px 18px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--ink);
+  }
+
+  .footer-note {
+    font-size: 11px;
+    color: var(--ink3);
+    text-align: center;
+    border-top: 1px solid var(--rule);
+    padding-top: 1rem;
+    line-height: 1.6;
+  }
+
+  .footer-note a { color: var(--ink2); }
+
+  .divider {
+    height: 1px;
+    background: var(--rule);
+    margin: 2rem 0;
+  }
+
+  .results-heading {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--ink);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .agreement-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: .05em;
+  }
+
+  .agree { background: var(--low-bg); color: var(--low); border: 1px solid var(--low-border); }
+  .disagree { background: var(--serious-bg); color: var(--serious); border: 1px solid var(--serious-border); }
+  .pending-badge { background: var(--paper3); color: var(--ink3); border: 1px solid var(--rule2); }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div class="masthead-top">
+    <span class="tool-name">Severity Rating Calibrator</span>
+    <span class="tool-tag">UX Tool</span>
+  </div>
+  <p class="masthead-sub">Rate usability problems with two frameworks — UserFocus (Travis 2009) and Nielsen — and get a report-ready severity statement with full rationale.</p>
+</div>
+
+<div class="page">
+
+  <div class="finding-input">
+    <label class="field-label" for="finding-desc">Describe the usability problem</label>
+    <textarea id="finding-desc" placeholder="e.g. Users were unable to locate the 'Save draft' button when composing a message, often navigating away and losing their work..."></textarea>
+  </div>
+
+  <div class="frameworks">
+
+    <!-- UserFocus Framework -->
+    <div class="framework-card">
+      <div class="fw-header">
+        <div class="fw-title">UserFocus Method</div>
+        <div class="fw-desc">David Travis · 3 questions · decision tree → Critical / Serious / Medium / Low</div>
+      </div>
+      <div class="fw-body">
+
+        <div class="question-block" id="q1-block">
+          <div class="q-label">1. Does this occur on a red route?</div>
+          <div class="q-hint">Red routes are frequent or critical tasks — things most users need to do regularly to get value from the product.</div>
+          <div class="toggle-pair">
+            <button class="tog" id="q1-yes" onclick="setQ('q1','yes')">Yes — red route</button>
+            <button class="tog" id="q1-no" onclick="setQ('q1','no')">No — peripheral task</button>
+          </div>
+        </div>
+
+        <div class="question-block" id="q2-block">
+          <div class="q-label">2. Is it difficult to overcome?</div>
+          <div class="q-hint">Can users find a workaround, or does this stop them completely? "Difficult" = no obvious workaround, requires help, or blocks task completion.</div>
+          <div class="toggle-pair">
+            <button class="tog" id="q2-yes" onclick="setQ('q2','yes')">Yes — hard/impossible to work around</button>
+            <button class="tog" id="q2-no" onclick="setQ('q2','no')">No — workaround exists</button>
+          </div>
+        </div>
+
+        <div class="question-block" id="q3-block">
+          <div class="q-label">3. Is it persistent?</div>
+          <div class="q-hint">Does it keep recurring across multiple screens or sessions, even once users know about it? Persistent ≠ common — it means users can't "learn past it."</div>
+          <div class="toggle-pair">
+            <button class="tog" id="q3-yes" onclick="setQ('q3','yes')">Yes — recurring across the interface</button>
+            <button class="tog" id="q3-no" onclick="setQ('q3','no')">No — isolated occurrence</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Nielsen Framework -->
+    <div class="framework-card">
+      <div class="fw-header">
+        <div class="fw-title">Nielsen Method</div>
+        <div class="fw-desc">Rate 3 dimensions 0–4 · average → severity 0–4 → maps to Critical / Serious / Medium / Low</div>
+      </div>
+      <div class="fw-body">
+
+        <div class="nielsen-block">
+          <div class="n-row">
+            <div class="n-name">Frequency</div>
+            <div class="n-val" id="freq-val">2</div>
+          </div>
+          <input type="range" id="freq" min="0" max="4" step="1" value="2" oninput="nielsenUpdate()">
+          <div class="n-labels">
+            <span>0 — rare</span>
+            <span>2 — common</span>
+            <span>4 — always</span>
+          </div>
+          <div class="q-hint" style="margin-top:8px;margin-bottom:0" id="freq-hint">Common — happens in more than 30% of sessions</div>
+        </div>
+
+        <div class="nielsen-block">
+          <div class="n-row">
+            <div class="n-name">Impact</div>
+            <div class="n-val" id="impact-val">2</div>
+          </div>
+          <input type="range" id="impact" min="0" max="4" step="1" value="2" oninput="nielsenUpdate()">
+          <div class="n-labels">
+            <span>0 — easy fix</span>
+            <span>2 — moderate</span>
+            <span>4 — catastrophic</span>
+          </div>
+          <div class="q-hint" style="margin-top:8px;margin-bottom:0" id="impact-hint">Moderate — causes significant delay but user eventually recovers</div>
+        </div>
+
+        <div class="nielsen-block">
+          <div class="n-row">
+            <div class="n-name">Persistence</div>
+            <div class="n-val" id="persist-val">1</div>
+          </div>
+          <input type="range" id="persist" min="0" max="4" step="1" value="1" oninput="nielsenUpdate()">
+          <div class="n-labels">
+            <span>0 — one-time</span>
+            <span>2 — occasional</span>
+            <span>4 — constant</span>
+          </div>
+          <div class="q-hint" style="margin-top:8px;margin-bottom:0" id="persist-hint">One-time — users encounter it once and can avoid it thereafter</div>
+        </div>
+
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;color:var(--ink2)">Average score</span>
+          <span style="font-family:'DM Mono',monospace;font-size:18px;font-weight:500" id="nielsen-avg">1.7</span>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="results-heading">
+    Severity verdict
+    <span class="agreement-badge pending-badge" id="agree-badge">awaiting input</span>
+  </div>
+
+  <div class="results-grid">
+    <div id="travis-result" class="level-pending">
+      <div class="result-card">
+        <div class="result-label">UserFocus (Travis)</div>
+        <div class="result-level">—</div>
+        <div class="result-action">Answer the 3 questions to get a verdict</div>
+      </div>
+    </div>
+    <div id="nielsen-result" class="level-pending">
+      <div class="result-card">
+        <div class="result-label">Nielsen</div>
+        <div class="result-level">—</div>
+        <div class="result-action">Adjust sliders to get a verdict</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="reconcile" id="reconcile-box">
+    Adjust the inputs above to see how the two frameworks compare and where to land your final severity rating.
+  </div>
+
+  <div class="report-box">
+    <div class="report-header">
+      <span class="report-header-text">Report-ready finding statement</span>
+      <button class="copy-btn" onclick="copyReport()">copy text</button>
+    </div>
+    <div class="report-body" id="report-body">
+      Fill in the finding description and answer the questions above to generate a report-ready severity statement.
+    </div>
+  </div>
+
+  <div class="footer-note">
+    UserFocus method: David Travis, <em>How to prioritise usability problems</em> (userfocus.co.uk, 2009) · Nielsen method: Jakob Nielsen, <em>Usability Engineering</em> (1993)
+  </div>
+
+</div>
+
+<script>
+const state = { q1: null, q2: null, q3: null };
+
+const freqHints = ['Rare — occurs in less than 10% of sessions','Infrequent — occurs in 10–25% of sessions','Common — occurs in more than 30% of sessions','Frequent — occurs in more than 50% of sessions','Always — virtually every user encounters it'];
+const impactHints = ['Negligible — minor cosmetic annoyance, no effect on task completion','Minor — causes slight confusion or irritation, task still completed easily','Moderate — causes significant delay but user eventually recovers','Severe — user struggles badly, likely to fail or abandon task','Catastrophic — task cannot be completed at all'];
+const persistHints = ['One-time — users encounter it once and can avoid it thereafter','Occasional — users encounter it now and then, some avoidance possible','Recurring — users encounter it regularly, difficult to avoid','Frequent — users experience it in most sessions','Constant — cannot be avoided; experienced on every relevant interaction'];
+
+function setQ(q, val) {
+  state[q] = val;
+  const yBtn = document.getElementById(q+'-yes');
+  const nBtn = document.getElementById(q+'-no');
+  yBtn.classList.remove('selected-yes','selected-no');
+  nBtn.classList.remove('selected-yes','selected-no');
+  if(val==='yes') yBtn.classList.add('selected-yes');
+  else nBtn.classList.add('selected-no');
+
+  // Show/hide Q3 based on Q1+Q2
+  const q3block = document.getElementById('q3-block');
+  if(state.q1==='no') {
+    q3block.classList.add('dimmed');
+  } else if(state.q1==='yes' && state.q2==='no') {
+    q3block.classList.remove('dimmed');
+  } else if(state.q1==='yes' && state.q2==='yes') {
+    q3block.classList.add('dimmed');
+  } else {
+    q3block.classList.remove('dimmed');
+  }
+
+  render();
+}
+
+function travisLevel() {
+  if(state.q1 === null) return null;
+  if(state.q1 === 'no') return 'low';
+  if(state.q2 === null) return null;
+  if(state.q2 === 'yes') return 'critical';
+  if(state.q3 === null) return null;
+  if(state.q3 === 'yes') return 'serious';
+  return 'medium';
+}
+
+function nielsenScore() {
+  const f = parseInt(document.getElementById('freq').value);
+  const i = parseInt(document.getElementById('impact').value);
+  const p = parseInt(document.getElementById('persist').value);
+  return (f + i + p) / 3;
+}
+
+function nielsenLevel(score) {
+  if(score >= 3.5) return 'critical';
+  if(score >= 2.5) return 'serious';
+  if(score >= 1.5) return 'medium';
+  return 'low';
+}
+
+function nielsenUpdate() {
+  const f = parseInt(document.getElementById('freq').value);
+  const im = parseInt(document.getElementById('impact').value);
+  const p = parseInt(document.getElementById('persist').value);
+  document.getElementById('freq-val').textContent = f;
+  document.getElementById('impact-val').textContent = im;
+  document.getElementById('persist-val').textContent = p;
+  document.getElementById('freq-hint').textContent = freqHints[f];
+  document.getElementById('impact-hint').textContent = impactHints[im];
+  document.getElementById('persist-hint').textContent = persistHints[p];
+  const avg = (f+im+p)/3;
+  document.getElementById('nielsen-avg').textContent = avg.toFixed(1);
+  render();
+}
+
+const LEVELS = {
+  critical: { label:'Critical', action:'Fix urgently — before next release', cls:'level-critical' },
+  serious:  { label:'Serious',  action:'Fix as soon as possible', cls:'level-serious' },
+  medium:   { label:'Medium',   action:'Fix in next business-as-usual update', cls:'level-medium' },
+  low:      { label:'Low',      action:'Note and monitor — quality issue', cls:'level-low' },
+};
+
+function setResultCard(elId, level) {
+  const el = document.getElementById(elId);
+  const isTravis = elId === 'travis-result';
+  if(!level) {
+    el.className = 'level-pending';
+    el.querySelector('.result-level').textContent = '—';
+    el.querySelector('.result-action').textContent = isTravis ? 'Answer the 3 questions to get a verdict' : 'Adjust sliders to get a verdict';
+    el.querySelector('.result-label').textContent = isTravis ? 'UserFocus (Travis)' : 'Nielsen';
+    return;
+  }
+  const L = LEVELS[level];
+  el.className = L.cls;
+  el.querySelector('.result-label').textContent = isTravis ? 'UserFocus (Travis)' : 'Nielsen';
+  el.querySelector('.result-level').textContent = L.label;
+  el.querySelector('.result-action').textContent = L.action;
+}
+
+function render() {
+  const travis = travisLevel();
+  const nScore = nielsenScore();
+  const nielsen = nielsenLevel(nScore);
+
+  setResultCard('travis-result', travis);
+  setResultCard('nielsen-result', nielsen);
+
+  const badge = document.getElementById('agree-badge');
+  const reconcile = document.getElementById('reconcile-box');
+
+  if(!travis) {
+    badge.className = 'agreement-badge pending-badge';
+    badge.textContent = 'awaiting input';
+    reconcile.innerHTML = 'Answer the three UserFocus questions to see how the frameworks compare.';
+    updateReport(null, nielsen, nScore);
+    return;
+  }
+
+  const agree = travis === nielsen;
+  badge.className = 'agreement-badge ' + (agree ? 'agree' : 'disagree');
+  badge.textContent = agree ? 'frameworks agree' : 'frameworks differ';
+
+  const TL = LEVELS[travis];
+  const NL = LEVELS[nielsen];
+
+  let reconcileText = '';
+  if(agree) {
+    reconcileText = `<strong>Both frameworks converge on ${TL.label}.</strong> This gives you high confidence in the rating. You can report this severity with full methodological backing from two independent approaches.`;
+  } else {
+    const order = ['low','medium','serious','critical'];
+    const tRank = order.indexOf(travis);
+    const nRank = order.indexOf(nielsen);
+    const higher = tRank > nRank ? 'UserFocus' : 'Nielsen';
+    const higherLevel = tRank > nRank ? TL.label : NL.label;
+    const lowerLevel = tRank > nRank ? NL.label : TL.label;
+    reconcileText = `<strong>The frameworks diverge:</strong> UserFocus rates this <strong>${TL.label}</strong>, Nielsen rates it <strong>${NL.label}</strong>. When frameworks disagree, default to the higher severity — it's safer to over-flag and let the team downgrade than to miss a critical issue. Consider reporting this as <strong>${higherLevel}</strong> with a note that one framework rated it ${lowerLevel}. Review whether the problem affects a red route and whether users can truly recover from it.`;
+  }
+  reconcile.innerHTML = reconcileText;
+
+  updateReport(travis, nielsen, nScore);
+}
+
+function finalLevel(travis, nielsen) {
+  if(!travis) return nielsen;
+  const order = ['low','medium','serious','critical'];
+  return order.indexOf(travis) >= order.indexOf(nielsen) ? travis : nielsen;
+}
+
+function updateReport(travis, nielsen, nScore) {
+  const finding = document.getElementById('finding-desc').value.trim();
+  const reportEl = document.getElementById('report-body');
+
+  if(!finding) {
+    reportEl.textContent = 'Enter a finding description above to generate the report statement.';
+    return;
+  }
+
+  const level = finalLevel(travis, nielsen);
+  if(!level) {
+    reportEl.textContent = 'Answer the questions above to generate the report statement.';
+    return;
+  }
+
+  const L = LEVELS[level];
+  const f = parseInt(document.getElementById('freq').value);
+  const im = parseInt(document.getElementById('impact').value);
+  const p = parseInt(document.getElementById('persist').value);
+
+  let travisPart = '';
+  if(travis) {
+    const redRoute = state.q1 === 'yes';
+    const hard = state.q2 === 'yes';
+    const persist = state.q3 === 'yes';
+    travisPart = `Using the UserFocus decision tree: this problem ${redRoute?'occurs on a red route (a frequent or critical task)':'does not occur on a red route'}${redRoute&&hard?', and users cannot easily work around it':redRoute&&!hard?', users can work around it':', making it a lower-priority quality issue'}${redRoute&&!hard&&persist?', but the problem is persistent across the interface':''}.`;
+  }
+
+  const nielsenPart = `The Nielsen severity score is ${nScore.toFixed(1)}/4.0 (frequency: ${f}/4, impact: ${im}/4, persistence: ${p}/4), indicating a ${LEVELS[nielsen].label.toLowerCase()}-severity problem.`;
+
+  const methodNote = travis && travis !== nielsen
+    ? ` Note: the two frameworks rated this differently (UserFocus: ${LEVELS[travis].label}, Nielsen: ${LEVELS[nielsen].label}). The higher rating has been applied as the conservative estimate.`
+    : '';
+
+  const actionMap = {
+    critical: 'This issue should be escalated for immediate resolution before the next release.',
+    serious:  'This issue should be prioritised for the next sprint or release cycle.',
+    medium:   'This issue should be addressed in the next scheduled business-as-usual update.',
+    low:      'This issue should be logged and monitored; it does not require immediate action but should not be dismissed.'
+  };
+
+  const report = `[${L.label.toUpperCase()}] ${finding}\n\n${travisPart} ${nielsenPart}${methodNote}\n\nRecommendation: ${actionMap[level]}`;
+  reportEl.textContent = report;
+}
+
+function copyReport() {
+  const text = document.getElementById('report-body').textContent;
+  navigator.clipboard.writeText(text);
+  const btn = document.querySelector('.copy-btn');
+  btn.textContent = 'copied!';
+  setTimeout(() => btn.textContent = 'copy text', 1500);
+}
+
+// Wire live updates
+document.getElementById('finding-desc').addEventListener('input', render);
+
+// Init Nielsen display
+nielsenUpdate();
+</script>
+</body>
+</html>
